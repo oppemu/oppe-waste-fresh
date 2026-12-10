@@ -192,6 +192,12 @@
     }
     return result;
   }
+function fastAppendForm(info,body){
+ return info?.fastFormAppend===true&&body.action==='saveRecord'&&(['fresh','humusprod','humusquality'].includes(body.module)||optionalFood(body));
+}
+function chooseAppendRequestId(info,body,previous){
+ return previous||(fastAppendForm(info,body)?'oppefast_':'')+uid();
+}
   async function directMutation(body){
     notice('sending','');
     let job;
@@ -201,7 +207,7 @@
       const key=await digest({spreadsheetId:who.spreadsheetId,actor:who.email,body});
       const slot=(optionalFood(body)||body.action==='landscapeDailySubmit')?'mu-'+(optionalFood(body)?'food':'daily')+'-attempt-v1:'+await digest({url,key}):null;
       // ส่งซ้ำด้วยข้อมูลเดิมใช้รหัสเดิม ไม่ส่งเอง; ฟอร์มเศษอาหารคงรหัสเมื่อรีเฟรชแท็บเดิม
-      const requestId=attemptIds.get(key)||(slot&&foodAttemptId(slot))||uid();attemptIds.set(key,requestId);
+      const requestId=chooseAppendRequestId(who,body,attemptIds.get(key)||(slot&&foodAttemptId(slot)));attemptIds.set(key,requestId);
       if(slot)foodAttemptId(slot,requestId);
       job={key,requestId,endpoint:url,actor:who.email,spreadsheetId:who.spreadsheetId};
       if(gen!==preflightEpoch)throw error('บัญชีหรือการเชื่อมต่อเปลี่ยน ยังไม่ได้ส่งข้อมูล','CONFIG_CHANGED');
